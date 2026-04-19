@@ -1,36 +1,48 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { sendMessage, subscribeToMessages } from '../../services/chatService';
-import { useAuth } from '../../context/useAuth';
+import { useAuth } from '../../context/AuthContext';
 import './ChatRoom.css';
 
-const ROOM_META = {
+interface Message {
+  id: string;
+  uid: string;
+  displayName: string;
+  primaryField?: string;
+  text: string;
+  createdAt: any;
+}
+
+interface ChatRoomProps {
+  roomId: string;
+}
+
+const ROOM_META: Record<string, any> = {
   announcements: { label: 'Announcements', icon: '📢', description: 'Official FORTUNA updates. Admin-posted only.', adminOnly: true },
-  introductions: { label: 'Introductions', icon: '🤝', description: 'Introduce yourself to the network using the member template.' },
+  introductions: { label: 'Member Introductions', icon: '🤝', description: 'Introduce yourself to the network using the member template.' },
   lounge: { label: 'General Lounge', icon: '💎', description: 'The main water cooler. Open conversation.' },
-  sales: { label: 'Sales & Marketing', icon: '📈', description: 'Revenue Architecture, Growth Systems, Brand Scaling, Strategic Partnerships.' },
-  media: { label: 'Media & Advertising', icon: '🎬', description: 'Creative Production, Market Reach, Digital Presence, Brand Narrative.' },
-  finance: { label: 'Finance & Trading', icon: '💰', description: 'Capital Management, Financial Operations, Market Participation, Transaction Advisory.' },
-  law: { label: 'Law', icon: '⚖️', description: 'Corporate Governance, Litigation & Counsel, Real Estate Law, Asset Protection.' },
-  realestate: { label: 'Real Estate', icon: '🏠', description: 'Acquisition & Yield, Property Management, Development & Planning, Asset Presentation.' },
-  trades: { label: 'Trades & Construction', icon: '🛠️', description: 'Project Execution, Build Logistics, Technical Infrastructure, Smart Systems.' },
-  hospitality: { label: 'Hospitality', icon: '🥂', description: 'Venue Performance, Experience Design, Event Curation, Site Maintenance.' },
+  realestate: { label: 'Investors & Real Estate', icon: '🏛️', description: 'Capital partners, agents, and market discussions.' },
+  entrepreneurs: { label: 'Entrepreneurs & Agencies', icon: '🚀', description: 'Founders, project leaders, and business scaling.' },
+  media: { label: 'Media & Influencers', icon: '📱', description: 'Social media personalities, artists, and creators.' },
+  trades: { label: 'Construction & Project Leads', icon: '🏗️', description: 'Contractors and site managers.' },
+  sales: { label: 'Sales & Team Leaders', icon: '💼', description: 'High-performance culture and lead generation.' },
+  hospitality: { label: 'Nightlife & Hospitality', icon: '🥂', description: 'Bar/restaurant owners, hosts, and operators.' },
   'event-access': { label: 'Event Access', icon: '🎟️', description: 'Ticket tiers, QR codes, and guest list management.' },
   opportunities: { label: 'Opportunities / Hires', icon: '🤝', description: 'Job postings and partnership requests.' },
   rules: { label: 'Support & Rules', icon: '🛠️', description: 'Group guidelines and admin support.' },
 };
 
-function formatTime(ts) {
+function formatTime(ts: any) {
   if (!ts?.toDate) return '';
   return ts.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function ChatRoom({ roomId }) {
+export default function ChatRoom({ roomId }: ChatRoomProps) {
   const { user, profile } = useAuth();
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const bottomRef = useRef(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
   const meta = ROOM_META[roomId] || { label: roomId, icon: '💬', description: '' };
   const isAdmin = profile?.role === 'admin';
   const isAdminOnly = meta.adminOnly && !isAdmin;
@@ -44,20 +56,20 @@ export default function ChatRoom({ roomId }) {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSend = async (e) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!text.trim() || isAdminOnly) return;
+    if (!text.trim() || isAdminOnly || !user) return;
     setSending(true);
     await sendMessage(roomId, { uid: user.uid, displayName: profile?.displayName, primaryField: profile?.primaryField }, text);
     setText('');
     setSending(false);
   };
 
-  const handleKey = (e) => {
+  const handleKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(e); }
   };
 
-  const getInitial = (name) => (name || '?')[0].toUpperCase();
+  const getInitial = (name: string) => (name || '?')[0].toUpperCase();
 
   return (
     <div className="chat-container">
@@ -78,12 +90,12 @@ export default function ChatRoom({ roomId }) {
         {messages.length === 0 && (
           <div className="chat-empty">
             <span className="chat-empty-icon">{meta.icon}</span>
-            <p>No messages yet. Be the first to speak.</p>
+            <p>Welcome to #{meta.label}. This channel is restricted to the Fortuna Network.</p>
           </div>
         )}
         <AnimatePresence initial={false}>
           {messages.map((msg) => {
-            const isOwn = msg.uid === user.uid;
+            const isOwn = msg.uid === user?.uid;
             return (
               <Motion.div
                 key={msg.id}
@@ -108,7 +120,7 @@ export default function ChatRoom({ roomId }) {
                   </div>
                 </div>
                 {isOwn && (
-                  <div className="chat-avatar chat-avatar-own">{getInitial(profile?.displayName)}</div>
+                  <div className="chat-avatar chat-avatar-own">{getInitial(profile?.displayName || 'Y')}</div>
                 )}
               </Motion.div>
             );
@@ -125,7 +137,7 @@ export default function ChatRoom({ roomId }) {
             <span>This channel is admin-only. Only administrators can post here.</span>
           </div>
         ) : (
-          <>
+          <div className="relative flex items-center w-full px-4 mb-4">
             <textarea
               className="chat-input input-field"
               placeholder={`Message #${meta.label}…`}
@@ -135,10 +147,14 @@ export default function ChatRoom({ roomId }) {
               rows={1}
               disabled={sending}
             />
-            <button type="submit" className="btn-primary chat-send" disabled={sending || !text.trim()}>
+            <button 
+              type="submit" 
+              className="absolute right-6 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-[#c8a85f] text-black flex items-center justify-center hover:scale-105 transition-transform" 
+              disabled={sending || !text.trim()}
+            >
               →
             </button>
-          </>
+          </div>
         )}
       </form>
     </div>

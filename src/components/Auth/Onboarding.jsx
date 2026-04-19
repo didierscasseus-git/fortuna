@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion as Motion } from 'framer-motion';
 import { completeOnboarding } from '../../services/authService';
-import { useAuth } from '../../context/useAuth';
+import { useAuth } from '../../context/AuthContext';
 import './Onboarding.css';
 
 const STEPS = [

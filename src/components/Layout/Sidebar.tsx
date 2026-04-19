@@ -1,27 +1,38 @@
 import React from 'react';
 import { motion as Motion } from 'framer-motion';
-import { useAuth } from '../../context/useAuth';
+import { useAuth } from '../../context/AuthContext';
 import './Sidebar.css';
 
-const ROOMS = [
+interface RoomItem {
+  id: string;
+  label: string;
+  icon: string;
+  adminOnly?: boolean;
+}
+
+interface RoomSection {
+  section: string;
+  items: RoomItem[];
+}
+
+const ROOMS: RoomSection[] = [
   {
     section: 'Main Stage',
     items: [
       { id: 'announcements', label: 'Announcements', icon: '📢', adminOnly: true },
-      { id: 'introductions', label: 'Introductions', icon: '🤝' },
+      { id: 'introductions', label: 'Member Introductions', icon: '🤝' },
       { id: 'lounge', label: 'General Lounge', icon: '💎' },
     ],
   },
   {
     section: 'Breakout Rooms',
     items: [
-      { id: 'sales', label: 'Sales & Marketing', icon: '📈' },
-      { id: 'media', label: 'Media & Advertising', icon: '🎬' },
-      { id: 'finance', label: 'Finance & Trading', icon: '💰' },
-      { id: 'law', label: 'Law', icon: '⚖️' },
-      { id: 'realestate', label: 'Real Estate', icon: '🏠' },
-      { id: 'trades', label: 'Trades & Construction', icon: '🛠️' },
-      { id: 'hospitality', label: 'Hospitality', icon: '🥂' },
+      { id: 'realestate', label: 'Investors & Real Estate', icon: '🏛️' },
+      { id: 'entrepreneurs', label: 'Entrepreneurs & Agencies', icon: '🚀' },
+      { id: 'media', label: 'Media & Influencers', icon: '📱' },
+      { id: 'trades', label: 'Construction & Project Leads', icon: '🏗️' },
+      { id: 'sales', label: 'Sales & Team Leaders', icon: '💼' },
+      { id: 'hospitality', label: 'Nightlife & Hospitality', icon: '🥂' },
     ],
   },
   {
@@ -32,20 +43,31 @@ const ROOMS = [
       { id: 'rules', label: 'Support & Rules', icon: '🛠️' },
     ],
   },
+  {
+    section: 'Administration',
+    items: [
+      { id: 'founder-control', label: 'Founder Controls', icon: '👑', adminOnly: true },
+    ],
+  },
 ];
 
-export default function Sidebar({ activeRoom, onRoomChange }) {
+interface SidebarProps {
+  activeRoom: string;
+  onRoomChange: (id: string) => void;
+}
+
+export default function Sidebar({ activeRoom, onRoomChange }: SidebarProps) {
   const { profile, logout } = useAuth();
   const isAdmin = profile?.role === 'admin';
 
   return (
-    <aside className="sidebar glass">
+    <aside className="sidebar glass hidden md:flex">
       {/* Logo */}
       <div className="sidebar-logo">
         <span className="sidebar-logo-f">𝔽</span>
         <div>
           <div className="sidebar-brand">FORTUNA</div>
-          <div className="sidebar-tagline label-gold">Inner Circle</div>
+          <div className="sidebar-tagline label-gold text-[10px]">Executive Network</div>
         </div>
       </div>
 
@@ -95,8 +117,8 @@ export default function Sidebar({ activeRoom, onRoomChange }) {
       </nav>
 
       <div className="sidebar-footer">
-        <button className="btn-ghost sidebar-logout" onClick={logout}>
-          ← Exit
+        <button className="btn-ghost sidebar-logout w-full" onClick={logout}>
+          ← Exit Network
         </button>
       </div>
     </aside>
